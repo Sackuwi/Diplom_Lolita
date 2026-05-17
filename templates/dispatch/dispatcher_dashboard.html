@@ -1,0 +1,67 @@
+{% extends "dispatch/base.html" %}
+{% block title %}Дашборд диспетчера{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Дашборд диспетчера</h1>
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Новые заявки</div>
+        <div class="display-6">{{ new_count }}</div>
+        <a href="{% url 'dispatch:request_list_dispatcher' %}?status=new" class="stretched-link text-decoration-none">Перейти</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Активные заявки</div>
+        <div class="display-6">{{ active_count }}</div>
+        <a href="{% url 'dispatch:request_list_dispatcher' %}?status=in_progress" class="stretched-link text-decoration-none">Перейти</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Специалисты</div>
+        <ul class="list-unstyled mb-0 small">
+          {% for s, load in spec_load %}
+            <li>{{ s }} — <span class="badge bg-secondary">{{ load }} активн.</span></li>
+          {% empty %}
+            <li>Нет данных</li>
+          {% endfor %}
+        </ul>
+        <a href="{% url 'dispatch:specialist_list' %}" class="small">Все специалисты</a>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <h2 class="h5">Поступление заявок (14 дней)</h2>
+    <canvas id="chartRequests" height="100"></canvas>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const ctx = document.getElementById('chartRequests');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: {{ chart_labels|safe }},
+      datasets: [{
+        label: 'Заявок',
+        data: {{ chart_data|safe }},
+        borderColor: '#0d6efd',
+        tension: 0.2,
+        fill: true,
+        backgroundColor: 'rgba(13,110,253,0.1)'
+      }]
+    },
+    options: {responsive: true, scales: {y: {beginAtZero: true}}}
+  });
+</script>
+{% endblock %}

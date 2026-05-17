@@ -1,0 +1,52 @@
+{% extends "dispatch/base.html" %}
+{% load static %}
+{% load crispy_forms_tags %}
+{% block title %}Отчёты{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Отчёты</h1>
+<form method="get" class="card shadow-sm p-3 mb-3">
+  {{ form|crispy }}
+  <button class="btn btn-primary" type="submit">Построить</button>
+</form>
+{% if table_rows %}
+  <div class="d-flex flex-wrap gap-2 mb-2">
+    <a class="btn btn-outline-success btn-sm" href="{% url 'dispatch:reports_export_xlsx' %}?{{ querystring }}">Скачать Excel</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'dispatch:reports_export_csv' %}?{{ querystring }}">Скачать CSV</a>
+  </div>
+  <div class="table-responsive card shadow-sm mb-3">
+    <table class="table mb-0">
+      <thead class="table-light">
+        <tr>{% for k,v in table_rows.0.items %}<th>{{ k }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for row in table_rows %}
+          <tr>{% for k,v in row.items %}<td>{{ v }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if chart_labels != "[]" %}
+  <div class="card shadow-sm p-3">
+    <canvas id="repChart" height="120"></canvas>
+  </div>
+  {% endif %}
+{% elif form.is_bound %}
+  <p class="text-muted">Нет данных за выбранный период.</p>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+{% if table_rows and chart_labels != "[]" %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const ctx = document.getElementById('repChart');
+  new Chart(ctx, {
+    type: '{% if report_type == "issues" %}bar{% else %}line{% endif %}',
+    data: {
+      labels: {{ chart_labels|safe }},
+      datasets: [{label: 'Значение', data: {{ chart_values|safe }}, backgroundColor: 'rgba(25,135,84,0.4)', borderColor: '#198754'}]
+    },
+    options: {responsive: true, scales: {y: {beginAtZero: true}}}
+  });
+</script>
+{% endif %}
+{% endblock %}

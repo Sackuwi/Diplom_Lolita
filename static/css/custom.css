@@ -1,0 +1,11 @@
+/* Нейтральный фон, акценты статусов */
+.status-badge { font-weight: 600; }
+.status-new, .status-waiting_parts { background-color: #dc3545 !important; color: #fff !important; }
+.status-assigned, .status-en_route, .status-on_site { background-color: #ffc107 !important; color: #212529 !important; }
+.status-completed, .status-closed { background-color: #198754 !important; color: #fff !important; }
+
+.card { border-radius: .5rem; }
+
+@media (max-width: 576px) {
+  .display-6 { font-size: 1.75rem; }
+}

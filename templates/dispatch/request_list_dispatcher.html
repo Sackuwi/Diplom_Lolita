@@ -1,0 +1,77 @@
+{% extends "dispatch/base.html" %}
+{% load static %}
+{% load crispy_forms_tags %}
+{% block title %}Заявки{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3">Заявки</h1>
+  <a class="btn btn-primary" href="{% url 'dispatch:request_create' %}">Новая заявка</a>
+</div>
+<form class="card shadow-sm p-3 mb-3" method="get">
+  <div class="row g-2">
+    <div class="col-md-2">
+      <label class="form-label small">Статус</label>
+      <select class="form-select" name="status">
+        <option value="">Все</option>
+        <option value="new" {% if filters.status == 'new' %}selected{% endif %}>Новая</option>
+        <option value="assigned" {% if filters.status == 'assigned' %}selected{% endif %}>Назначена</option>
+        <option value="in_progress" {% if filters.status == 'in_progress' %}selected{% endif %}>В работе</option>
+        <option value="completed" {% if filters.status == 'completed' %}selected{% endif %}>Выполнена</option>
+        <option value="closed" {% if filters.status == 'closed' %}selected{% endif %}>Закрыта</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small">С даты</label>
+      <input type="date" class="form-control" name="date_from" value="{{ filters.date_from }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small">По дату</label>
+      <input type="date" class="form-control" name="date_to" value="{{ filters.date_to }}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small">Специалист</label>
+      <select class="form-select" name="specialist">
+        <option value="">Все</option>
+        {% for s in specialists %}
+          <option value="{{ s.id }}" {% if filters.specialist == s.id|stringformat:'s' %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small">Клиент</label>
+      <select class="form-select" name="client">
+        <option value="">Все</option>
+        {% for c in clients %}
+          <option value="{{ c.id }}" {% if filters.client == c.id|stringformat:'s' %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <button class="btn btn-outline-primary mt-2" type="submit">Применить фильтр</button>
+</form>
+<div class="table-responsive card shadow-sm">
+  <table class="table table-hover mb-0" id="requestsTable">
+    <thead class="table-light">
+      <tr><th>#</th><th>Клиент</th><th>Оборудование</th><th>Статус</th><th>Специалист</th><th>Создана</th></tr>
+    </thead>
+    <tbody>
+      {% for r in requests %}
+        <tr data-req-id="{{ r.id }}">
+          <td><a href="{% url 'dispatch:request_detail_dispatcher' r.id %}">{{ r.id }}</a></td>
+          <td>{{ r.client }}</td>
+          <td><a href="{% url 'dispatch:equipment_history' r.equipment_id %}">{{ r.equipment }}</a></td>
+          <td><span class="badge status-badge status-{{ r.status }}" data-status-cell>{{ r.get_status_display }}</span></td>
+          <td>{% if r.specialist %}{{ r.specialist }}{% else %}—{% endif %}</td>
+          <td>{{ r.created_at|date:"d.m.Y H:i" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">Нет заявок</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>window.DISPATCH_POLL_URL = "{% url 'dispatch:api_poll_requests' %}";</script>
+<script src="{% static 'js/poll-requests.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "dispatch/base.html" %}
+{% block title %}Подтверждение{% endblock %}
+{% block content %}
+<h1 class="h4">{{ title }}</h1>
+<p>{{ object }}</p>
+<form method="post">{% csrf_token %}
+  <button class="btn btn-danger" type="submit">Да, удалить</button>
+  <a class="btn btn-secondary" href="javascript:history.back()">Отмена</a>
+</form>
+{% endblock %}

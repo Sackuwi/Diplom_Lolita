@@ -1,0 +1,39 @@
+{% extends "dispatch/base.html" %}
+{% load static %}
+{% load crispy_forms_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ title }}</h1>
+<form method="post" class="card shadow-sm p-3" id="requestForm">
+  {% csrf_token %}
+  {{ form|crispy }}
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+  <a class="btn btn-link" href="{% url 'dispatch:request_list_dispatcher' %}">К списку</a>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+  const clientSelect = document.getElementById('id_client');
+  const equipSelect = document.getElementById('id_equipment');
+  function loadEquipment() {
+    const cid = clientSelect.value;
+    if (!cid) return;
+    fetch(`{% url 'dispatch:api_equipment_by_client' %}?client_id=${cid}`, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+      .then(r => r.json())
+      .then(data => {
+        const cur = equipSelect.value;
+        equipSelect.innerHTML = '';
+        data.equipment.forEach(e => {
+          const opt = document.createElement('option');
+          opt.value = e.id;
+          opt.textContent = `${e.name} (${e.serial_number})`;
+          equipSelect.appendChild(opt);
+        });
+        if ([...equipSelect.options].some(o => o.value === cur)) equipSelect.value = cur;
+      });
+  }
+  if (clientSelect) {
+    clientSelect.addEventListener('change', loadEquipment);
+  }
+</script>
+{% endblock %}

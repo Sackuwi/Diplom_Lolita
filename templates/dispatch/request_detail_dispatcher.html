@@ -1,0 +1,100 @@
+{% extends "dispatch/base.html" %}
+{% load static %}
+{% load crispy_forms_tags %}
+{% block title %}Заявка #{{ object.id }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3">Заявка #{{ object.id }}</h1>
+    <p class="text-muted mb-0">Обновлено: <span id="reqUpdated">{{ object.updated_at|date:"d.m.Y H:i:s" }}</span></p>
+  </div>
+  <div>
+    <span id="reqStatusBadge" class="badge status-badge status-{{ object.status }} fs-6">{{ object.get_status_display }}</span>
+    <a class="btn btn-sm btn-outline-secondary ms-2" href="{% url 'dispatch:request_edit' object.id %}">Редактировать</a>
+    <a class="btn btn-sm btn-outline-danger" href="{% url 'dispatch:request_delete' object.id %}">Удалить</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h5">Данные</h2>
+        <p><strong>Клиент:</strong> {{ object.client }}</p>
+        <p><strong>Оборудование:</strong> <a href="{% url 'dispatch:equipment_history' object.equipment_id %}">{{ object.equipment }}</a></p>
+        <p><strong>Приоритет:</strong> {{ object.get_priority_display }}</p>
+        <p><strong>Описание:</strong> {{ object.description }}</p>
+        <p><strong>Специалист:</strong> {% if object.specialist %}{{ object.specialist }}{% else %}не назначен{% endif %}</p>
+      </div>
+    </div>
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h5">Назначить / переназначить</h2>
+        <form method="post" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <div class="col-md-8">{{ assign_form.specialist }}</div>
+          <div class="col-md-4">
+            {% if object.status == 'new' or not object.specialist %}
+              <button class="btn btn-primary w-100" name="assign" value="1" type="submit">Назначить</button>
+            {% else %}
+              <button class="btn btn-warning w-100 text-dark" name="reassign" value="1" type="submit">Переназначить</button>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h5">Статус (принудительно)</h2>
+        <form method="post" class="row g-2">
+          {% csrf_token %}
+          <div class="col-md-4">{{ status_form.status }}</div>
+          <div class="col-md-8">
+            <p class="small text-muted mb-1">Для «Выполнена» заполните отчёт (можно кратко):</p>
+            {{ repair_form|crispy }}
+          </div>
+          <div class="col-12">
+            <button class="btn btn-outline-primary" type="submit" name="set_status" value="1">Сохранить статус</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h2 class="h5">Комментарии</h2>
+        <ul class="list-unstyled small">
+          {% for c in comments %}
+            <li class="mb-2"><strong>{{ c.author }}</strong> · {{ c.created_at|date:"d.m H:i" }}<br>{{ c.text }}</li>
+          {% empty %}
+            <li>Нет комментариев</li>
+          {% endfor %}
+        </ul>
+        <form method="post">
+          {% csrf_token %}
+          {{ comment_form.text }}
+          <button class="btn btn-sm btn-secondary mt-2" type="submit" name="comment" value="1">Добавить</button>
+        </form>
+      </div>
+    </div>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h5">История статусов</h2>
+        <ul class="list-unstyled small mb-0" id="statusLogList">
+          {% for l in logs %}
+            <li>{{ l.changed_at|date:"d.m H:i" }} — {{ l.old_status_display }} → {{ l.new_status_display }} ({{ l.changed_by }})</li>
+          {% empty %}
+            <li>Нет записей</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  window.REQUEST_SNAPSHOT_URL = "{% url 'dispatch:api_request_snapshot' object.id %}";
+</script>
+<script src="{% static 'js/request-detail-poll.js' %}"></script>
+{% endblock %}

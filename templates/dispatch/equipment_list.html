@@ -1,0 +1,36 @@
+{% extends "dispatch/base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Оборудование{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3">Оборудование</h1>
+  <a class="btn btn-primary" href="{% url 'dispatch:equipment_add' %}">Добавить</a>
+</div>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-6">
+    <input class="form-control" name="q" value="{{ q }}" placeholder="Поиск: название, серийный номер, тип, клиент">
+  </div>
+  <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Найти</button></div>
+</form>
+<div class="table-responsive card shadow-sm">
+  <table class="table table-hover mb-0">
+    <thead class="table-light"><tr><th>Название</th><th>Серийный</th><th>Тип</th><th>Клиент</th><th></th></tr></thead>
+    <tbody>
+      {% for e in items %}
+        <tr>
+          <td><a href="{% url 'dispatch:equipment_history' e.id %}">{{ e.name }}</a></td>
+          <td>{{ e.serial_number }}</td>
+          <td>{{ e.type }}</td>
+          <td>{{ e.client }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'dispatch:equipment_edit' e.id %}">Изменить</a>
+            <a class="btn btn-sm btn-outline-danger" href="{% url 'dispatch:equipment_delete' e.id %}">Удалить</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">Нет записей</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

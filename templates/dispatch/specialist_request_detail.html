@@ -1,0 +1,100 @@
+{% extends "dispatch/base.html" %}
+{% load static %}
+{% load crispy_forms_tags %}
+{% block title %}Заявка #{{ object.id }}{% endblock %}
+{% block content %}
+<h1 class="h3">Заявка #{{ object.id }} <span class="badge status-badge status-{{ object.status }}">{{ object.get_status_display }}</span></h1>
+<p class="text-muted">Клиент: {{ object.client }} · {{ object.client.phone }}</p>
+<p><strong>Адрес:</strong> {{ object.client.address }}</p>
+<p><strong>Оборудование:</strong> <a href="{% url 'dispatch:equipment_history_specialist' object.equipment_id %}">{{ object.equipment }}</a></p>
+<p><strong>Описание:</strong> {{ object.description }}</p>
+
+<div class="d-grid gap-2 my-4">
+  {% if object.status == 'assigned' %}
+    <button type="button" class="btn btn-warning btn-lg text-dark" data-action="en_route">Выехал</button>
+  {% endif %}
+  {% if object.status == 'en_route' %}
+    <button type="button" class="btn btn-info btn-lg text-white" data-action="on_site">На месте</button>
+  {% endif %}
+  {% if object.status == 'on_site' %}
+    <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#completeModal">Ремонт выполнен</button>
+    <button type="button" class="btn btn-danger btn-lg" data-action="waiting_parts">Требуются запчасти</button>
+  {% endif %}
+  {% if object.status == 'waiting_parts' %}
+    <button type="button" class="btn btn-info btn-lg text-white" data-action="on_site">Запчасти получены (на месте)</button>
+  {% endif %}
+</div>
+
+<div class="modal fade" id="completeModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Отчёт о работе</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div id="completeFormMount">{{ repair_form|crispy }}</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="btnCompleteSubmit">Сохранить и завершить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <h2 class="h5">Комментарий к работе</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ comment_form|crispy }}
+      <button class="btn btn-secondary" type="submit" name="comment" value="1">Добавить комментарий</button>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h2 class="h5">История статусов</h2>
+    <ul class="list-unstyled small mb-0">
+      {% for l in logs %}
+        <li>{{ l.changed_at|date:"d.m H:i" }} — {{ l.old_status_display }} → {{ l.new_status_display }}</li>
+      {% empty %}<li>Нет записей</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  const CSRF = '{{ csrf_token }}';
+  const URL_CHANGE = "{% url 'dispatch:api_change_status' object.id %}";
+
+  async function postStatus(payload) {
+    const res = await fetch(URL_CHANGE, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!data.ok) { alert(data.error || 'Ошибка'); return false; }
+    location.reload();
+    return true;
+  }
+
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => postStatus({status: btn.dataset.action}));
+  });
+
+  document.getElementById('btnCompleteSubmit')?.addEventListener('click', async () => {
+    const fd = new FormData();
+    fd.append('repair_details', document.querySelector('[name="repair_details"]')?.value || '');
+    fd.append('materials_used', document.querySelector('[name="materials_used"]')?.value || '');
+    fd.append('time_spent_minutes', document.querySelector('[name="time_spent_minutes"]')?.value || '0');
+    const payload = {
+      status: 'completed',
+      repair_details: fd.get('repair_details'),
+      materials_used: fd.get('materials_used'),
+      time_spent_minutes: fd.get('time_spent_minutes'),
+    };
+    await postStatus(payload);
+  });
+</script>
+{% endblock %}

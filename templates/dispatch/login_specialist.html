@@ -1,0 +1,20 @@
+{% extends "dispatch/base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Вход специалиста{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h1 class="h4 mb-3">Вход для выездного специалиста</h1>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {{ form|crispy }}
+          <button type="submit" class="btn btn-warning w-100 text-dark">Войти</button>
+        </form>
+        <p class="mt-3 small text-muted mb-0">Демо: <code>spec1</code> / <code>demo123</code> или <code>spec2</code></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

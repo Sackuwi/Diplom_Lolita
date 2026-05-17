@@ -1,0 +1,12 @@
+{% extends "dispatch/base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Оборудование — форма{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{% if object %}Редактирование{% else %}Новое оборудование{% endif %}</h1>
+<form method="post" class="card shadow-sm p-3">
+  {% csrf_token %}
+  {{ form|crispy }}
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+  <a class="btn btn-link" href="{% url 'dispatch:equipment_list' %}">Отмена</a>
+</form>
+{% endblock %}

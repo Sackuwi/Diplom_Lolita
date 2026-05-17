@@ -1,0 +1,28 @@
+{% extends "dispatch/base.html" %}
+{% block title %}Специалисты{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3">Специалисты</h1>
+  <a class="btn btn-primary" href="{% url 'dispatch:specialist_add' %}">Добавить</a>
+</div>
+<div class="table-responsive card shadow-sm">
+  <table class="table mb-0">
+    <thead class="table-light">
+      <tr><th>ФИО</th><th>Специализация</th><th>Телефон</th><th>Активных заявок</th><th>Всего заявок</th></tr>
+    </thead>
+    <tbody>
+      {% for s, active, total in rows %}
+        <tr>
+          <td>{{ s }}{% if not s.is_active %} <span class="badge bg-secondary">неактивен</span>{% endif %}</td>
+          <td>{{ s.specialization }}</td>
+          <td>{{ s.phone }}</td>
+          <td><span class="badge bg-warning text-dark">{{ active }}</span></td>
+          <td>{{ total }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">Нет специалистов</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
